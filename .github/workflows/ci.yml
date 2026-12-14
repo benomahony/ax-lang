@@ -94,3 +94,5 @@ jobs:
                       proc.kill()
                   os.close(master)
           PY
+      - name: Check developer tools over their real interfaces
+        run: python3 tests/developer_tools.py
