@@ -37,3 +37,23 @@ jobs:
           test ! -s "$tmp/stdout"
           printf '%s\n' "$tmp/bad.ax:1:1: error[unknown-relation]: Relation is not declared. Subject: missing." '  Help: Declare the relation or correct its name.' > "$tmp/expected"
           diff -u "$tmp/expected" "$tmp/stderr"
+      - name: Execute Ax source and verify golden reasoning results
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          .lake/build/bin/ax run examples/family.ax > "$tmp/actual"
+          printf '%s\n' 'Assert: satisfied' 'Find: certain {Alice, Bob}; possible {Alice, Bob}' > "$tmp/expected"
+          diff -u "$tmp/expected" "$tmp/actual"
+          printf 'Assert false. Prove false.\n' > "$tmp/fail.ax"
+          set +e
+          .lake/build/bin/ax run "$tmp/fail.ax" > "$tmp/actual"
+          status=$?
+          set -e
+          test "$status" -eq 1
+          printf '%s\n' 'Assert: failed (refuted)' 'Prove: refuted' > "$tmp/expected"
+          diff -u "$tmp/expected" "$tmp/actual"
+          printf 'Prove false.\n' > "$tmp/refuted.ax"
+          .lake/build/bin/ax run "$tmp/refuted.ax" > "$tmp/actual"
+          printf '%s\n' 'Prove: refuted' > "$tmp/expected"
+          diff -u "$tmp/expected" "$tmp/actual"
