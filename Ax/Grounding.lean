@@ -54,6 +54,10 @@ private def expand (sig : Signature) (values : Bindings Name) :
   | .relation name args => do
     let atom ← application values name args
     pure (.atom atom)
+  | .equal lhs rhs _ => do
+    let left ← termValue values lhs
+    let right ← termValue values rhs
+    pure (.truth (left == right))
   | .neg p => do
     let formula ← expand sig values p
     pure (.neg formula)
