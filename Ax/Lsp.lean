@@ -71,7 +71,9 @@ private def changeDocument (params : Json) : Except String Json := do
   let change ← match changes[0]? with
     | some value => .ok value
     | none => .error "Missing document change."
-  if (field change "range").isOk then throw "Incremental changes are not supported."
+  match field change "range" with
+  | .ok _ => throw "Incremental changes are not supported."
+  | .error _ => pure ()
   let source ← stringField change "text"
   pure (publish uri (some version) (diagnostics source))
 
@@ -104,11 +106,8 @@ private def reject (phase : Phase) (id : Option Json) (code : Int) (message : St
 
 /-- The transport-independent protocol state machine. Full-text synchronization
     makes each diagnostic publication an analysis of the exact supplied text. -/
-def handle (phase : Phase) (message : Json) : Step := Id.run do
-  let id := (field message "id").toOption
-  let method ← match stringField message "method" with
-    | .ok method => pure method
-    | .error _ => return reject phase id (-32600) "Invalid request."
+private def handleMethod (phase : Phase) (message : Json) (id : Option Json)
+    (method : String) : Step := Id.run do
   if method == "exit" then
     return ⟨.exited (if phase == .shutdown then 0 else 1), []⟩
   match phase with
@@ -135,5 +134,11 @@ def handle (phase : Phase) (message : Json) : Step := Id.run do
       | .ok outgoing => return ⟨phase, [outgoing]⟩
       | .error msg => return reject phase id (-32602) msg
     return reject phase id (-32601) "Method not found."
+
+def handle (phase : Phase) (message : Json) : Step :=
+  let id := (field message "id").toOption
+  match stringField message "method" with
+  | .ok method => handleMethod phase message id method
+  | .error _ => reject phase id (-32600) "Invalid request."
 
 end Ax.Lsp
