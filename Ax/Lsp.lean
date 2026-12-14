@@ -92,7 +92,6 @@ inductive Phase where
 structure Step where
   phase : Phase
   messages : List Json
-  deriving Repr
 
 private def initializeResult : Json :=
   Json.mkObj [
