@@ -86,15 +86,45 @@ private def stdinMain : IO UInt32 := do
   else
     runSource "<stdin>" (← readInput input)
 
-private def usage : String := "Usage: ax [file.ax] | ax check <file.ax>"
+private def formatFile (path : String) : IO UInt32 := do
+  try
+    let source ← IO.FS.readFile path
+    match Ax.Formatting.formatSource source with
+    | .error err =>
+      IO.eprintln ((Ax.Analysis.fromParseError source err).render path)
+      return (1 : UInt32)
+    | .ok formatted =>
+      if source != formatted then IO.FS.writeFile path formatted
+      return (0 : UInt32)
+  catch err =>
+    IO.eprintln s!"{path}: error[format-io]: {err}"
+    return (2 : UInt32)
+
+private def explainRule (code : String) : IO UInt32 := do
+  match Ax.Diagnostics.explain code with
+  | some info => IO.println info.render; return 0
+  | none => IO.eprintln s!"Unknown diagnostic: {code}"; return 2
+
+private def languageServer : IO UInt32 := do
+  try
+    Ax.Lsp.serve (← IO.getStdin) (← IO.getStdout)
+  catch err =>
+    IO.eprintln s!"LSP transport error: {err}"
+    return 1
+
+private def usage : String := "Usage: ax [file.ax] | ax check <file.ax> | ax fmt <file.ax> | ax explain <code> | ax lsp | ax --version"
 
 def main (args : List String) : IO UInt32 := do
   match args with
   | [] => stdinMain
   | ["--help"] => IO.println usage; return 0
   | ["check", path] => checkFile path
+  | ["fmt", path] => formatFile path
+  | ["explain", code] => explainRule code
+  | ["lsp"] => languageServer
+  | ["--version"] => IO.println "ax 0.1.0-dev"; return 0
   | [path] =>
-    if path.startsWith "-" || ["check", "run", "demo", "lint", "repl"].contains path then
+    if path.startsWith "-" || ["check", "fmt", "explain", "run", "demo", "lint", "repl"].contains path then
       IO.eprintln usage
       return 2
     else runFile path
