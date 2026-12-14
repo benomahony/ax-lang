@@ -38,6 +38,45 @@ def TermTyped (sig : Signature) (ctx : Context) (ty : Name) : Term → Prop
     | none => False
   | .bound name => lookup name ctx = some ty
 
+def checkTerm (sig : Signature) (ctx : Context) (ty : Name) : Term → Bool
+  | .entity name =>
+    match lookup ty sig.domains with
+    | some entities => decide (name ∈ entities)
+    | none => false
+  | .bound name => decide (lookup name ctx = some ty)
+
+theorem checkTerm_iff (sig : Signature) (ctx : Context) (ty : Name) (t : Term) :
+    checkTerm sig ctx ty t = true ↔ TermTyped sig ctx ty t := by
+  cases t with
+  | entity name =>
+    cases h : lookup ty sig.domains <;> simp [checkTerm, TermTyped, h]
+  | bound name => simp [checkTerm, TermTyped]
+
+instance termTypedDecidable (sig : Signature) (ctx : Context) (ty : Name) (t : Term) :
+    Decidable (TermTyped sig ctx ty t) :=
+  decidable_of_iff (checkTerm sig ctx ty t = true) (checkTerm_iff sig ctx ty t)
+
+ /-- Equality without an explicit sort is permitted only when exactly one
+    declared sort types both operands. Explicit sorts disambiguate literals. -/
+def equalitySorts (sig : Signature) (ctx : Context) (lhs rhs : Term) : List Name :=
+  (sig.domains.map Prod.fst).filter (fun ty =>
+    decide (TermTyped sig ctx ty lhs ∧ TermTyped sig ctx ty rhs))
+
+def EqualityTyped (sig : Signature) (ctx : Context) (lhs rhs : Term) :
+    Option Name → Prop
+  | some ty => knownType sig ty = true ∧ TermTyped sig ctx ty lhs ∧ TermTyped sig ctx ty rhs
+  | none => (equalitySorts sig ctx lhs rhs).length = 1
+
+def checkEquality (sig : Signature) (ctx : Context) (lhs rhs : Term) :
+    Option Name → Bool
+  | some ty => knownType sig ty && (checkTerm sig ctx ty lhs && checkTerm sig ctx ty rhs)
+  | none => decide ((equalitySorts sig ctx lhs rhs).length = 1)
+
+theorem checkEquality_iff (sig : Signature) (ctx : Context) (lhs rhs : Term)
+    (ty : Option Name) :
+    checkEquality sig ctx lhs rhs ty = true ↔ EqualityTyped sig ctx lhs rhs ty := by
+  cases ty <;> simp [checkEquality, EqualityTyped, checkTerm_iff, Bool.and_eq_true]
+
 def ArgsTyped (sig : Signature) (ctx : Context) : List Name → List Term → Prop
   | [], [] => True
   | ty :: tys, t :: ts => TermTyped sig ctx ty t ∧ ArgsTyped sig ctx tys ts
@@ -49,6 +88,7 @@ def WellTyped (sig : Signature) (ctx : Context) : Expr → Prop
     match lookup name sig.relations with
     | some tys => ArgsTyped sig ctx tys args
     | none => False
+  | .equal lhs rhs ty => EqualityTyped sig ctx lhs rhs ty
   | .neg p => WellTyped sig ctx p
   | .conj p q => WellTyped sig ctx p ∧ WellTyped sig ctx q
   | .disj p q => WellTyped sig ctx p ∧ WellTyped sig ctx q
@@ -57,13 +97,6 @@ def WellTyped (sig : Signature) (ctx : Context) : Expr → Prop
   | .ex name ty p => knownType sig ty = true ∧ WellTyped sig ((name, ty) :: ctx) p
 
 /-- Executable static checker for the abstract expression fragment. -/
-def checkTerm (sig : Signature) (ctx : Context) (ty : Name) : Term → Bool
-  | .entity name =>
-    match lookup ty sig.domains with
-    | some entities => decide (name ∈ entities)
-    | none => false
-  | .bound name => decide (lookup name ctx = some ty)
-
 def checkArgs (sig : Signature) (ctx : Context) : List Name → List Term → Bool
   | [], [] => true
   | ty :: tys, t :: ts => checkTerm sig ctx ty t && checkArgs sig ctx tys ts
@@ -75,19 +108,13 @@ def checkExpr (sig : Signature) (ctx : Context) : Expr → Bool
     match lookup name sig.relations with
     | some tys => checkArgs sig ctx tys args
     | none => false
+  | .equal lhs rhs ty => checkEquality sig ctx lhs rhs ty
   | .neg p => checkExpr sig ctx p
   | .conj p q => checkExpr sig ctx p && checkExpr sig ctx q
   | .disj p q => checkExpr sig ctx p && checkExpr sig ctx q
   | .implies p q => checkExpr sig ctx p && checkExpr sig ctx q
   | .all name ty p => knownType sig ty && checkExpr sig ((name, ty) :: ctx) p
   | .ex name ty p => knownType sig ty && checkExpr sig ((name, ty) :: ctx) p
-
-theorem checkTerm_iff (sig : Signature) (ctx : Context) (ty : Name) (t : Term) :
-    checkTerm sig ctx ty t = true ↔ TermTyped sig ctx ty t := by
-  cases t with
-  | entity name =>
-    cases h : lookup ty sig.domains <;> simp [checkTerm, TermTyped, h]
-  | bound name => simp [checkTerm, TermTyped]
 
 theorem checkArgs_iff (sig : Signature) (ctx : Context) (tys : List Name)
     (ts : List Term) :
@@ -106,6 +133,7 @@ theorem checkExpr_iff (sig : Signature) (ctx : Context) (e : Expr) :
   | relation name args =>
     cases h : lookup name sig.relations <;>
       simp [checkExpr, WellTyped, h, checkArgs_iff]
+  | equal lhs rhs ty => exact checkEquality_iff sig ctx lhs rhs ty
   | neg p ih => simp [checkExpr, WellTyped, ih]
   | conj p q ihp ihq => simp [checkExpr, WellTyped, ihp, ihq]
   | disj p q ihp ihq => simp [checkExpr, WellTyped, ihp, ihq]
