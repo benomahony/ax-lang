@@ -33,6 +33,17 @@ ax < examples/family.ax
 
 There are no separate run, lint or repl subcommands. Static analysis is shared by all execution modes.
 
+## Developer tools
+
+```sh
+ax fmt examples/family.ax
+ax explain unknown-type
+ax lsp
+ax --version
+```
+
+The formatter rewrites syntactically valid files in place and leaves invalid source unchanged. The language server uses standard JSON-RPC over stdin/stdout, with full-document synchronization and diagnostics from the same source checker as the CLI.
+
 ## Semantics and current limits
 
 - Finite types, typed relations, positive recursive definitions and finite quantifiers.
@@ -42,6 +53,6 @@ There are no separate run, lint or repl subcommands. Static analysis is shared b
 - Set queries report certain and possible members. Possible membership includes certain membership.
 - `ax check` checks syntax and static types. `ax file.ax` additionally grounds and executes the programme. A failed assertion exits 1; a refuted proof is a valid reasoning result and exits 0 if no assertion or execution error occurs.
 
-This is a finite reference implementation, not a finished language. Open-world reasoning has a default limit of 12 free atoms. Grounding can grow exponentially. The full evaluator and grounding soundness/completeness relative to the declarative specification are not yet proved. Runtime diagnostics, source ranges, formatter, lint policy and language server remain incomplete.
+This is a finite reference implementation, not a finished language. Open-world reasoning has a default limit of 12 free atoms. Grounding can grow exponentially. The full evaluator and grounding soundness/completeness relative to the declarative specification are not yet proved. Runtime diagnostics, precise source ranges, richer formatting, lint policy and language-server completion/navigation remain incomplete.
 
 Temporal, probabilistic and causal reasoning will receive their own formal semantics before implementation.
