@@ -2,18 +2,34 @@
 
 A language for reasoning.
 
-## Bootstrap: finite reasoning core
+## Run a finite reasoning programme
 
-Lean 4 only. Install elan and run:
+Ax is implemented in Lean 4. Install elan and use the pinned toolchain:
 
 ```sh
-lake build Ax
-lake build ax
-lake exe ax demo
+lake build
+lake exe ax check examples/family.ax
+lake exe ax run examples/family.ax
 ```
 
-The build elaborates the formal definitions and theorems and executes 16 conformance guards against the real evaluator. CI runs these on the pinned toolchain for pull requests and main.
+Expected output from the run:
 
-This is a draft ground relational core, not a finished language. The example in examples/family.ax is target syntax only. Assertions check conclusions without adding premises. Open-world reasoning enumerates completions with a default limit of 12 free atoms. Optional premise contexts preserve dependencies; an entailment with a deferred premise is conditional. Full evaluator soundness and completeness relative to the declarative specification are not yet proved.
+```text
+Assert: satisfied
+Find: certain {Alice, Bob}; possible {Alice, Bob}
+```
 
-Next: establish a green baseline, formalise syntax and typing, then implement parsing and grounding of family.ax, definition-local assertions, actionable diagnostics, formatter, linter and language server. Temporal, probabilistic and causal reasoning will receive their own formal semantics before implementation.
+The build elaborates the formal definitions and theorems and runs conformance guards against the real evaluator. CI also checks actual source files and golden CLI results.
+
+## Semantics and current limits
+
+- Finite types, typed relations, positive recursive definitions and finite quantifiers.
+- Closed relations treat unstated facts as false. Open relations permit unknown facts.
+- Assertions must hold in every admissible world. Definition-local assertions are universally quantified over their parameters and never add facts.
+- Proof requests distinguish entailment, refutation, contingency and inconsistent premises. An entailment depending on an unresolved deferred proof is conditional.
+- Set queries report certain and possible members. Possible membership includes certain membership.
+- `ax check` checks syntax and static types. `ax run` additionally grounds and executes the programme. A failed assertion exits 1; a refuted proof is a valid reasoning result and exits 0 if no assertion or execution error occurs.
+
+This is a finite reference implementation, not a finished language. Open-world reasoning has a default limit of 12 free atoms. Grounding can grow exponentially. The full evaluator and grounding soundness/completeness relative to the declarative specification are not yet proved. Runtime diagnostics, source ranges, formatter, lint policy and language server remain incomplete.
+
+Temporal, probabilistic and causal reasoning will receive their own formal semantics before implementation.
