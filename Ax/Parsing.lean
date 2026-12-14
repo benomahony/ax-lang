@@ -161,8 +161,18 @@ mutual
           let (p, rest) ← expression fuel 0 (name :: scope) rest
           pure (Expr.ex name ty p, rest)
         | _ => do
-          let ((name, args), rest) ← application scope ts
-          pure (Expr.relation name args, rest)
+          if peek (ts.drop 1) == "=" then
+            let (lhs, rest) ← term scope ts
+            let (_, rest) ← expect "=" rest
+            let (rhs, rest) ← term scope rest
+            if peek rest == "in" then
+              let (ty, rest) ← identifier (rest.drop 1)
+              pure (Expr.equal lhs rhs (some ty), rest)
+            else
+              pure (Expr.equal lhs rhs none, rest)
+          else
+            let ((name, args), rest) ← application scope ts
+            pure (Expr.relation name args, rest)
       expressionTail fuel minPrec scope lhs rest
 
   private def expressionTail : Nat → Nat → List Name → Expr → Parser Expr
