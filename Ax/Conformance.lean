@@ -25,8 +25,7 @@ def family : Model Atom := {
   positive := [.parent alice bob, .parent bob charlie]
   rules := people.flatMap (fun a => people.flatMap (fun b =>
     { head := .ancestor a b, body := [.parent a b] } ::
-      people.map (fun q => { head := .ancestor a b,
-        body := [.parent a q, .ancestor q b] })))
+      people.map (fun q => Rule.mk (.ancestor a b) [.parent a q, .ancestor q b])))
 }
 
 private def claim (a : Atom) : Formula Atom := .atom a
