@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Ax is a formally specified language for finite reasoning.">
+  <title>Ax | A language for reasoning</title>
+  <link rel="stylesheet" href="ax.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="./" aria-label="Ax home">Ax <span class="mark" aria-hidden="true">⊢</span></a>
+  <nav aria-label="Main navigation">
+    <a href="#example">Example</a><a href="#reference">Language</a><a href="#semantics">Semantics</a><a href="#status">Status</a>
+    <a href="https://github.com/benomahony/ax-lang">Source</a>
+  </nav>
+</header>
+<main>
+  <section class="hero">
+    <div><div class="eyebrow">Ax / 01 / Language</div><h1>Know what<br>follows.</h1></div>
+    <div><p class="lede">A language for reasoning.</p><p class="muted">Declare what is known, specify what must hold, and ask what follows. Ax distinguishes facts, derived conclusions, uncertainty and proof obligations.</p><a href="#example">Read the first programme ↓</a></div>
+  </section>
+  <section class="section" id="example">
+    <div class="section-head"><span class="number">01</span><h2>Start with facts.</h2><p class="muted">Finite ancestry, with a recursive definition and an invariant.</p></div>
+    <div>
+<pre aria-label="Ax ancestry example"><code><span class="keyword">Type</span> <span class="type">Person</span> = {<span class="entity">Alice</span>, <span class="entity">Bob</span>, <span class="entity">Charlie</span>}.
+<span class="keyword">Relation</span> parent_of(parent: <span class="type">Person</span>, child: <span class="type">Person</span>) is closed.
+<span class="keyword">Fact</span> parent_of(<span class="entity">Alice</span>, <span class="entity">Bob</span>).
+<span class="keyword">Fact</span> parent_of(<span class="entity">Bob</span>, <span class="entity">Charlie</span>).
+<span class="keyword">Define</span> ancestor_of(a: <span class="type">Person</span>, p: <span class="type">Person</span>) =
+    parent_of(a, p) or
+    exists q in <span class="type">Person</span>:
+        (parent_of(a, q) and ancestor_of(q, p))
+    <span class="keyword">Assert</span> forall p in <span class="type">Person</span>: not ancestor_of(p, p).
+<span class="keyword">Find</span> {a in <span class="type">Person</span> | ancestor_of(a, <span class="entity">Charlie</span>)}.</code></pre>
+<pre aria-label="Expected execution result"><code><span class="result">Assert: satisfied
+Find: certain {Alice, Bob}; possible {Alice, Bob}</span></code></pre>
+      <p class="callout">Expected result, specified in the execution conformance suite. See <a href="https://github.com/benomahony/ax-lang/blob/main/examples/family.ax">the source example</a> and the repository for the current executable status.</p>
+    </div>
+  </section>
+  <section class="section" id="reference">
+    <div class="section-head"><span class="number">02</span><h2>Language reference.</h2></div>
+    <div><table>
+      <thead><tr><th>Declaration</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td><code>Type</code></td><td>Declare a finite set of entities.</td></tr>
+        <tr><td><code>Relation</code></td><td>Declare a typed, open or closed primitive relation.</td></tr>
+        <tr><td><code>Fact</code></td><td>State a positive or negative ground fact.</td></tr>
+        <tr><td><code>Define</code></td><td>Define a derived relation using positive expressions and finite quantifiers.</td></tr>
+        <tr><td><code>Assert</code></td><td>Require a proposition to hold. An assertion is never a premise.</td></tr>
+        <tr><td><code>Prove</code></td><td>Classify a proposition relative to the admissible worlds.</td></tr>
+        <tr><td><code>Defer proof</code></td><td>Record a named unresolved proof obligation.</td></tr>
+        <tr><td><code>Find</code></td><td>Return certain and possible members of a finite set.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+  <section class="section" id="semantics">
+    <div class="section-head"><span class="number">03</span><h2>Meaning before mechanics.</h2><p class="muted">The formal specification lives in Lean, not in this prose.</p></div>
+    <div class="grid">
+      <article class="panel"><div class="label">Entailment</div><p class="math">M ⊨ φ</p><p>Every admissible world satisfies the proposition, and at least one world exists.</p></article>
+      <article class="panel"><div class="label">Open world</div><p class="math">φ, ¬φ, or contingent</p><p>Unstated open facts remain uncertain. Closed relations treat unstated facts as false.</p></article>
+      <article class="panel"><div class="label">Recursive definitions</div><p class="math">lfp(T)</p><p>Positive rules derive consequences monotonically until reaching a least fixed point.</p></article>
+      <article class="panel"><div class="label">Proof obligations</div><p class="math">M, Γ ⊨ φ</p><p>Conditional entailment records explicitly selected unresolved premises; obligations do not become facts.</p></article>
+      <article class="panel"><div class="label">Set membership</div><p class="math">Certain ⊆ Possible</p><p>Certain members satisfy the proposition in every admissible world; possible members satisfy it in at least one.</p></article>
+      <article class="panel"><div class="label">Formal implementation</div><p class="math">check(e) ⇔ typed(e)</p><p>Expression typing has a declarative specification and a checked executable equivalence theorem.</p></article>
+      <p><a href="https://github.com/benomahony/ax-lang/blob/main/Ax/Semantics.lean">Declarative semantics</a> · <a href="https://github.com/benomahony/ax-lang/blob/main/Ax/Typing.lean">Typing</a> · <a href="https://github.com/benomahony/ax-lang/blob/main/Ax/Verification/Classification.lean">Classification proof</a></p>
+    </div>
+  </section>
+  <section class="section" id="status">
+    <div class="section-head"><span class="number">04</span><h2>Development status.</h2></div>
+    <div>
+      <p>Ax is a finite reference implementation under active development. The current implementation uses Lean 4, explicit finite grounding and open-world enumeration.</p>
+      <pre><code>lake build
+lake exe ax check examples/family.ax</code></pre>
+      <p class="callout">Full evaluator and grounding correctness proofs, resource-aware execution and complete editor support remain outstanding. Temporal, causal and probabilistic semantics are planned rather than implemented.</p>
+      <p><a href="https://github.com/benomahony/ax-lang/pulls">Open pull requests</a> · <a href="https://github.com/benomahony/ax-lang/actions">Conformance and CI</a></p>
+    </div>
+  </section>
+</main>
+<footer><span>Ax ⊢ &nbsp; A language for reasoning.</span><span>MIT licensed · <a href="https://github.com/benomahony/ax-lang">GitHub</a></span></footer>
+</body>
+</html>
