@@ -5,3 +5,5 @@ import Ax.Syntax
 import Ax.Typing
 import Ax.Typing.Conformance
 import Ax.Verification.Classification
+import Ax.ProgramChecking
+import Ax.ProgramChecking.Conformance
