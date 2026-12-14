@@ -7,3 +7,5 @@ import Ax.Typing.Conformance
 import Ax.Verification.Classification
 import Ax.ProgramChecking
 import Ax.ProgramChecking.Conformance
+import Ax.Parsing
+import Ax.Parsing.Conformance
