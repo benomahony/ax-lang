@@ -20,8 +20,6 @@ jobs:
         run: lake build Ax
       - name: Build executable
         run: lake build ax
-      - name: Run real reasoning demo
-        run: .lake/build/bin/ax demo
       - name: Check actual Ax source and golden CLI diagnostics
         run: |
           set -euo pipefail
@@ -42,18 +40,57 @@ jobs:
           set -euo pipefail
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
-          .lake/build/bin/ax run examples/family.ax > "$tmp/actual"
+          .lake/build/bin/ax examples/family.ax > "$tmp/actual"
           printf '%s\n' 'Assert: satisfied' 'Find: certain {Alice, Bob}; possible {Alice, Bob}' > "$tmp/expected"
           diff -u "$tmp/expected" "$tmp/actual"
           printf 'Assert false. Prove false.\n' > "$tmp/fail.ax"
           set +e
-          .lake/build/bin/ax run "$tmp/fail.ax" > "$tmp/actual"
+          .lake/build/bin/ax "$tmp/fail.ax" > "$tmp/actual"
           status=$?
           set -e
           test "$status" -eq 1
           printf '%s\n' 'Assert: failed (refuted)' 'Prove: refuted' > "$tmp/expected"
           diff -u "$tmp/expected" "$tmp/actual"
           printf 'Prove false.\n' > "$tmp/refuted.ax"
-          .lake/build/bin/ax run "$tmp/refuted.ax" > "$tmp/actual"
+          .lake/build/bin/ax "$tmp/refuted.ax" > "$tmp/actual"
           printf '%s\n' 'Prove: refuted' > "$tmp/expected"
           diff -u "$tmp/expected" "$tmp/actual"
+      - name: Check piped source and actual interactive terminal
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          .lake/build/bin/ax < examples/family.ax > "$tmp/actual"
+          printf '%s\n' 'Assert: satisfied' 'Find: certain {Alice, Bob}; possible {Alice, Bob}' > "$tmp/expected"
+          diff -u "$tmp/expected" "$tmp/actual"
+          python3 - <<'PY'
+          import os
+          import pty
+          import select
+          import subprocess
+          import time
+
+          master, slave = pty.openpty()
+          with subprocess.Popen([".lake/build/bin/ax"], stdin=slave, stdout=slave, stderr=slave) as proc:
+              os.close(slave)
+              output = bytearray()
+              def wait_for(expected):
+                  deadline = time.monotonic() + 5
+                  while expected not in output:
+                      remaining = deadline - time.monotonic()
+                      assert remaining > 0, bytes(output)
+                      ready, _, _ = select.select([master], [], [], remaining)
+                      assert ready, bytes(output)
+                      output.extend(os.read(master, 4096))
+              try:
+                  wait_for(b">>> ")
+                  os.write(master, b"Relation r() is closed.\nAssert not r().\nFact r().\nProve not r().\n")
+                  wait_for(b"Submission rejected; environment unchanged.")
+                  wait_for(b"Prove: entailed")
+                  os.write(master, b"\x04")
+                  assert proc.wait(timeout=5) == 0
+              finally:
+                  if proc.poll() is None:
+                      proc.kill()
+                  os.close(master)
+          PY
