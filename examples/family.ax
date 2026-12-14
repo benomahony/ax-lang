@@ -1,4 +1,4 @@
-# Target surface syntax. Not yet parsed by this executable.
+# Finite ancestry example.
 Type Person = {Alice, Bob, Charlie}.
 
 Relation parent_of(parent: Person, child: Person) is closed.
