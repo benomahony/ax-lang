@@ -9,3 +9,5 @@ import Ax.ProgramChecking
 import Ax.ProgramChecking.Conformance
 import Ax.Parsing
 import Ax.Parsing.Conformance
+import Ax.Grounding
+import Ax.Grounding.Conformance
