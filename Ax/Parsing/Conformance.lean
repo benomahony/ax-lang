@@ -49,7 +49,7 @@ def familySource : String := "Type Person = {Alice, Bob, Charlie}.\nRelation par
 #guard failsAt "@" "invalid-character" 0
 #guard failsAt "Assert true. extra" "expected-declaration" 13
 #guard (match parse "Assert true or false and not true." with
-  | .ok [.assertion (.disj (.truth true) (.conj (.truth false) (.neg (.truth true)))] => true
+  | .ok [.assertion (.disj (.truth true) (.conj (.truth false) (.neg (.truth true))))] => true
   | _ => false)
 #guard (match parse "Assert true implies false implies true." with
   | .ok [.assertion (.implies (.truth true) (.implies (.truth false) (.truth true)))] => true
