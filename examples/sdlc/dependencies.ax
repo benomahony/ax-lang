@@ -1,0 +1,30 @@
+# A minimal dependency model, not a timed or probabilistic simulation.
+Type Stage = {Design, Build, Validate, Release}.
+Relation requires(stage: Stage, prerequisite: Stage) is closed.
+Fact requires(Build, Design).
+Fact requires(Validate, Build).
+Fact requires(Release, Validate).
+
+Define depends_on(stage: Stage, prerequisite: Stage) =
+    requires(stage, prerequisite) or
+    exists intermediate in Stage:
+        (requires(stage, intermediate) and depends_on(intermediate, prerequisite))
+    Assert forall stage in Stage: not depends_on(stage, stage).
+
+# Work has completed design, but not build, validation or release.
+Relation completed(stage: Stage) is closed.
+Fact completed(Design).
+
+# Which unfinished stages have satisfied all their prerequisites?
+Find {stage in Stage | not completed(stage) and
+    forall prerequisite in Stage:
+        (depends_on(stage, prerequisite) implies completed(prerequisite))}.
+
+# Which stages depend on build?
+Find {stage in Stage | depends_on(stage, Build)}.
+
+# A released change must have completed all prerequisite stages.
+Assert forall stage in Stage:
+    (completed(stage) implies
+        forall prerequisite in Stage:
+            (depends_on(stage, prerequisite) implies completed(prerequisite))).
