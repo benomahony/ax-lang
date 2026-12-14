@@ -11,3 +11,5 @@ import Ax.Parsing
 import Ax.Parsing.Conformance
 import Ax.Grounding
 import Ax.Grounding.Conformance
+import Ax.Formatting
+import Ax.Formatting.Conformance
