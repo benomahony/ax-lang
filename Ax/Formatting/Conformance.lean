@@ -42,4 +42,7 @@ private def stable (source : String) : Bool :=
 #guard stable "Defer proof obligation: true. Prove true assuming obligation."
 #guard stable "Assert forall p in T: exists q in T: r(p,q)."
 
+#guard formatted "Define same(x:T,y:T)=x=y." == "Define same(x: T, y: T) =\n    x = y.\n"
+#guard stable "Type T={A}. Prove A=A in T."
+
 end Ax.Formatting.Conformance
