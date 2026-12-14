@@ -1,5 +1,5 @@
 import Ax.Parsing
-import Ax.ProgramChecking
+import Ax.Diagnostics
 
 namespace Ax.Analysis
 
@@ -30,24 +30,6 @@ structure Diagnostic where
   suggestion : String
   deriving Repr
 
-private def staticMessage : Ax.ProgramChecking.Problem → String × String
-  | .duplicateType => ("Type is declared more than once.", "Keep one declaration for this type.")
-  | .duplicateEntity => ("A finite type contains duplicate entities.", "Remove repeated entities from the type.")
-  | .duplicateRelation => ("Relation or definition is declared more than once.", "Give each relation a unique name.")
-  | .duplicateParameter => ("A parameter name is repeated.", "Give each parameter a distinct name.")
-  | .duplicateObligation => ("Proof obligation is declared more than once.", "Give each obligation a unique name.")
-  | .unknownType => ("Type is not declared.", "Declare the finite type or correct its name.")
-  | .unknownRelation => ("Relation is not declared.", "Declare the relation or correct its name.")
-  | .factOnDefinition => ("A derived relation cannot receive a primitive fact.", "State facts only about primitive relations.")
-  | .invalidFact => ("Fact does not match its relation signature.", "Check the argument count and entity types.")
-  | .invalidDefinition => ("Definition body is not well typed.", "Check relation signatures, variable scope and quantifier types.")
-  | .nonPositiveDefinition => ("Definition contains negation or implication.", "Use positive expressions in definitions; reserve negation and implication for assertions and queries.")
-  | .invalidAssertion => ("Assertion is not well typed.", "Check its relation signatures and variable scope.")
-  | .invalidProof => ("Proof proposition is not well typed.", "Check its relation signatures and variable scope.")
-  | .unknownObligation => ("Referenced proof obligation is not declared.", "Declare the obligation or correct its name.")
-  | .repeatedObligation => ("Proof obligation is referenced more than once.", "List each obligation at most once.")
-  | .invalidQuery => ("Set query is not well typed.", "Check its binder, relation signatures and variable scope.")
-
 def fromParseError (source : String) (err : Ax.Parsing.ParseError) : Diagnostic :=
   { code := err.code
     severity := .error
@@ -58,12 +40,12 @@ def fromParseError (source : String) (err : Ax.Parsing.ParseError) : Diagnostic 
 def fromStaticError (source : String) (declarations : List Ax.Parsing.LocatedDeclaration)
     (err : Ax.ProgramChecking.Diagnostic) : Diagnostic :=
   let offset := (declarations[err.declarationIndex]?.map Ax.Parsing.LocatedDeclaration.offset).getD 0
-  let (message, suggestion) := staticMessage err.problem
-  { code := err.problem.code
+  let info := Ax.Diagnostics.staticInfo err.problem
+  { code := info.code
     severity := .error
     position := positionAt source offset
-    message := if err.subject.isEmpty then message else s!"{message} Subject: {err.subject}."
-    suggestion := suggestion }
+    message := if err.subject.isEmpty then info.message else s!"{info.message} Subject: {err.subject}."
+    suggestion := info.suggestion }
 
 structure CheckedSource where
   declarations : List Ax.Parsing.LocatedDeclaration
