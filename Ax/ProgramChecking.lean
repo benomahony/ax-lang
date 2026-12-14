@@ -97,6 +97,7 @@ private def collect (env : Environment) (i : Nat) :
 def positiveBody : Expr → Bool
   | .truth _ => true
   | .relation _ _ => true
+  | .equal _ _ _ => true
   | .neg _ => false
   | .implies _ _ => false
   | .conj p q => positiveBody p && positiveBody q
