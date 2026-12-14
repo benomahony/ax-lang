@@ -29,7 +29,7 @@ private def runSource (path source : String) : IO UInt32 := do
   match Ax.Execution.executeSource source with
   | .error err =>
     reportError path err
-    return 1
+    return (1 : UInt32)
   | .ok results =>
     for result in results do
       IO.println result.render
@@ -69,7 +69,7 @@ private def interactive (input : IO.FS.Stream) : IO UInt32 := do
         if !submission.accepted then IO.eprintln "Submission rejected; environment unchanged."
         program := submission.program
       pending := ""
-  return 0
+  return (0 : UInt32)
 
 private def readInput (input : IO.FS.Stream) : IO String := do
   let mut lines : Array String := #[]
@@ -102,30 +102,30 @@ private def formatFile (path : String) : IO UInt32 := do
 
 private def explainRule (code : String) : IO UInt32 := do
   match Ax.Diagnostics.explain code with
-  | some info => IO.println info.render; return 0
-  | none => IO.eprintln s!"Unknown diagnostic: {code}"; return 2
+  | some info => IO.println info.render; return (0 : UInt32)
+  | none => IO.eprintln s!"Unknown diagnostic: {code}"; return (2 : UInt32)
 
 private def languageServer : IO UInt32 := do
   try
     Ax.Lsp.serve (← IO.getStdin) (← IO.getStdout)
   catch err =>
     IO.eprintln s!"LSP transport error: {err}"
-    return 1
+    return (1 : UInt32)
 
 private def usage : String := "Usage: ax [file.ax] | ax check <file.ax> | ax fmt <file.ax> | ax explain <code> | ax lsp | ax --version"
 
 def main (args : List String) : IO UInt32 := do
   match args with
   | [] => stdinMain
-  | ["--help"] => IO.println usage; return 0
+  | ["--help"] => IO.println usage; return (0 : UInt32)
   | ["check", path] => checkFile path
   | ["fmt", path] => formatFile path
   | ["explain", code] => explainRule code
   | ["lsp"] => languageServer
-  | ["--version"] => IO.println "ax 0.1.0-dev"; return 0
+  | ["--version"] => IO.println "ax 0.1.0-dev"; return (0 : UInt32)
   | [path] =>
     if path.startsWith "-" || ["check", "fmt", "explain", "run", "demo", "lint", "repl"].contains path then
       IO.eprintln usage
-      return 2
+      return (2 : UInt32)
     else runFile path
-  | _ => IO.eprintln usage; return 2
+  | _ => IO.eprintln usage; return (2 : UInt32)
