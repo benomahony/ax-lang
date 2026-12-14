@@ -22,3 +22,18 @@ jobs:
         run: lake build ax
       - name: Run real reasoning demo
         run: .lake/build/bin/ax demo
+      - name: Check actual Ax source and golden CLI diagnostics
+        run: |
+          set -euo pipefail
+          .lake/build/bin/ax check examples/family.ax
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          printf 'Fact missing().\n' > "$tmp/bad.ax"
+          set +e
+          .lake/build/bin/ax check "$tmp/bad.ax" > "$tmp/stdout" 2> "$tmp/stderr"
+          status=$?
+          set -e
+          test "$status" -eq 1
+          test ! -s "$tmp/stdout"
+          printf '%s\n' "$tmp/bad.ax:1:1: error[unknown-relation]: Relation is not declared. Subject: missing." '  Help: Declare the relation or correct its name.' > "$tmp/expected"
+          diff -u "$tmp/expected" "$tmp/stderr"
