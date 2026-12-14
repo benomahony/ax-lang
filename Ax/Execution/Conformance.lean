@@ -48,4 +48,22 @@ private def family : String :=
   | .error (.modelError (.unknown _)) => true
   | _ => false)
 
+
+-- Equality is evaluated over entity identity within a resolved finite sort.
+#guard output "Type T = {A,B}. Prove A = A. Prove A = B." == ["Prove: entailed", "Prove: refuted"]
+#guard output "Type T = {A,B}. Assert forall x in T: x = x." == ["Assert: satisfied"]
+#guard output "Type T = {A,B}. Find {x in T | x = B}." == ["Find: certain {B}; possible {B}"]
+#guard output "Type T = {A,B}. Define same(x: T,y: T) = x = y. Prove same(A,B)." == ["Prove: refuted"]
+#guard output "Type T = {A,B}. Define same(x: T,y: T) = x = y. Prove same(A,A)." == ["Prove: entailed"]
+#guard output "Type T = {A,B}. Prove not A = B and A = A." == ["Prove: entailed"]
+#guard output "Type T = {A}. Type U = {A}. Prove A = A." == ["execution-error"]
+#guard output "Type T = {A}. Type U = {A}. Prove A = A in T." == ["Prove: entailed"]
+#guard output "Type T = {A}. Type U = {A}. Assert forall x in T: x = A." == ["Assert: satisfied"]
+#guard output "Type T = {A}. Type U = {A}. Assert forall x in T: forall y in U: x = y." == ["execution-error"]
+#guard output "Type T = {A}. Prove A = B." == ["execution-error"]
+#guard output "Type T = {A}. Prove A = A in Missing." == ["execution-error"]
+#guard output "Type T = {}. Assert forall x in T: x = x." == ["Assert: satisfied"]
+#guard output "Type T = {A,B}. Relation r(x: T) is open. Find {x in T | x = A and r(x)}." ==
+  ["Find: certain {}; possible {A}"]
+
 end Ax.Execution.Conformance
