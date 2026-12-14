@@ -12,6 +12,7 @@ inductive Term where
 inductive Expr where
   | truth : Bool → Expr
   | relation : Name → List Term → Expr
+  | equal : Term → Term → Option Name → Expr
   | neg : Expr → Expr
   | conj : Expr → Expr → Expr
   | disj : Expr → Expr → Expr
