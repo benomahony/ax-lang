@@ -12,10 +12,10 @@ structure Position where
 /-- Human-facing line and column are one-based Unicode code-point counts.
     LSP's zero-based UTF-16 positions require a separate protocol conversion. -/
 def positionAt (source : String) (offset : Nat) : Position :=
-  let prefix := source.toList.take offset
-  let (line, column) := prefix.foldl (fun (line, column) c =>
+  let consumed := source.toList.take offset
+  let (line, column) := consumed.foldl (fun (line, column) c =>
     if c == '\n' then (line + 1, 1) else (line, column + 1)) (1, 1)
-  ⟨prefix.length, line, column⟩
+  ⟨consumed.length, line, column⟩
 
 inductive Severity where
   | error
