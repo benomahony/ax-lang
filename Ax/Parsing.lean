@@ -20,7 +20,7 @@ private def wordChar (c : Char) : Bool :=
   c.isAlpha || c.isDigit || c == '_'
 
 private def flushWord (word : List Char) (start : Nat) : List Token :=
-  if word.isEmpty then [] else [⟨String.ofList word.reverse, start⟩]
+  if word.isEmpty then [] else [⟨String.mk word.reverse, start⟩]
 
 private def scan : List Char → Nat → List Char → Nat → Bool →
     Except ParseError (List Token)
