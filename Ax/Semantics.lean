@@ -15,7 +15,7 @@ def Subset (x y : World Atom) : Prop :=
 
 def Empty : World Atom := fun _ => False
 
-def Union (x y : World Atom) : Prop := fun a => x a ∨ y a
+def Union (x y : World Atom) : World Atom := fun a => x a ∨ y a
 
 def Disjoint (x y : World Atom) : Prop :=
   ∀ a, ¬ (x a ∧ y a)
