@@ -1,0 +1,14 @@
+# Target surface syntax. Not yet parsed by this executable.
+Type Person = {Alice, Bob, Charlie}.
+
+Relation parent_of(parent: Person, child: Person) is closed.
+Fact parent_of(Alice, Bob).
+Fact parent_of(Bob, Charlie).
+
+Define ancestor_of(a: Person, p: Person) =
+    parent_of(a, p) or
+    exists q in Person:
+        (parent_of(a, q) and ancestor_of(q, p))
+    Assert forall p in Person: not ancestor_of(p, p).
+
+Find {a in Person | ancestor_of(a, Charlie)}.
