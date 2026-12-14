@@ -69,13 +69,22 @@ private def interactive (input : IO.FS.Stream) : IO UInt32 := do
         if !submission.accepted then IO.eprintln "Submission rejected; environment unchanged."
         program := submission.program
       pending := ""
+  return 0
+
+private def readInput (input : IO.FS.Stream) : IO String := do
+  let mut lines : Array String := #[]
+  repeat
+    let line ← input.getLine
+    if line.isEmpty then break
+    lines := lines.push line
+  return String.join lines.toList
 
 private def stdinMain : IO UInt32 := do
   let input ← IO.getStdin
   if ← input.isTty then
     interactive input
   else
-    runSource "<stdin>" (← input.readToEnd)
+    runSource "<stdin>" (← readInput input)
 
 private def usage : String := "Usage: ax [file.ax] | ax check <file.ax>"
 
